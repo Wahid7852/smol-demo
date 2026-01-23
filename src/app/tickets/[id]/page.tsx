@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { ArrowLeft, Clock, CheckCircle2, AlertCircle, Calendar, User, FileText, Trash2, Loader2 } from 'lucide-react';
+import { useRouter, useParams } from 'next/navigation';
+import { ArrowLeft, Clock, CheckCircle2, AlertCircle, Calendar, User, FileText, Trash2, Loader2, Edit2, Save, X } from 'lucide-react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface Ticket {
   id: string;
@@ -15,19 +15,31 @@ interface Ticket {
   createdAt: string;
 }
 
-export default function TicketDetail({ params }: { params: { id: string } }) {
+export default function TicketDetail() {
+  const params = useParams();
+  const id = params?.id as string;
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
   const router = useRouter();
 
+  // Edit form state
+  const [editForm, setEditForm] = useState({
+    subject: '',
+    recipient: '',
+    body: '',
+    status: ''
+  });
+
   useEffect(() => {
-    fetchTicket();
-  }, [params.id]);
+    if (id) fetchTicket();
+  }, [id]);
 
   const fetchTicket = async () => {
     try {
-      const res = await fetch(`/api/tickets/${params.id}`);
+      const res = await fetch(`/api/tickets/${id}`);
       if (res.status === 401) {
         router.push('/');
         return;
@@ -35,6 +47,12 @@ export default function TicketDetail({ params }: { params: { id: string } }) {
       if (!res.ok) throw new Error('Failed to fetch ticket');
       const data = await res.json();
       setTicket(data);
+      setEditForm({
+        subject: data.subject,
+        recipient: data.recipient,
+        body: data.body,
+        status: data.status
+      });
     } catch (error) {
       console.error(error);
     } finally {
@@ -47,7 +65,7 @@ export default function TicketDetail({ params }: { params: { id: string } }) {
       
       setDeleting(true);
       try {
-          const res = await fetch(`/api/tickets/${params.id}`, { method: 'DELETE' });
+          const res = await fetch(`/api/tickets/${id}`, { method: 'DELETE' });
           if(res.ok) {
               router.push('/dashboard');
           } else {
@@ -60,6 +78,29 @@ export default function TicketDetail({ params }: { params: { id: string } }) {
           setDeleting(false);
       }
   }
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/tickets/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editForm)
+      });
+
+      if (res.ok) {
+        setTicket({ ...ticket!, ...editForm });
+        setIsEditing(false);
+      } else {
+        alert("Failed to update ticket");
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Error updating ticket");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -118,30 +159,81 @@ export default function TicketDetail({ params }: { params: { id: string } }) {
            
            <div className="relative z-10">
                 <div className="flex justify-between items-start mb-6">
-                    <div>
-                        <div className="flex items-center gap-3 mb-3">
-                            <span className={`px-3 py-1 rounded-full text-xs font-medium border flex items-center ${getStatusColor(ticket.status)}`}>
-                                {getStatusIcon(ticket.status)}
-                                {ticket.status}
-                            </span>
+                    <div className="flex-1 mr-4">
+                        <div className="flex items-center gap-3 mb-3 flex-wrap">
+                            {isEditing ? (
+                                <select
+                                    value={editForm.status}
+                                    onChange={(e) => setEditForm({...editForm, status: e.target.value})}
+                                    className="px-3 py-1 rounded-full text-xs font-medium border bg-slate-900/50 border-slate-700 text-slate-300 focus:outline-none focus:border-indigo-500"
+                                >
+                                    <option value="OPEN">OPEN</option>
+                                    <option value="IN_PROGRESS">IN_PROGRESS</option>
+                                    <option value="CLOSED">CLOSED</option>
+                                </select>
+                            ) : (
+                                <span className={`px-3 py-1 rounded-full text-xs font-medium border flex items-center ${getStatusColor(ticket.status)}`}>
+                                    {getStatusIcon(ticket.status)}
+                                    {ticket.status}
+                                </span>
+                            )}
                             <span className="text-sm text-slate-500 flex items-center gap-1">
                                 <Calendar size={14} />
                                 {new Date(ticket.createdAt).toLocaleString()}
                             </span>
                         </div>
-                        <h1 className="text-3xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
-                            {ticket.subject}
-                        </h1>
+                        
+                        {isEditing ? (
+                            <input
+                                type="text"
+                                value={editForm.subject}
+                                onChange={(e) => setEditForm({...editForm, subject: e.target.value})}
+                                className="w-full text-3xl font-bold bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-indigo-500 mb-2"
+                            />
+                        ) : (
+                            <h1 className="text-3xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
+                                {ticket.subject}
+                            </h1>
+                        )}
                     </div>
                     
-                    <button 
-                        onClick={handleDelete}
-                        disabled={deleting}
-                        className="p-2 text-slate-400 hover:text-red-400 transition-colors rounded-lg hover:bg-red-500/10"
-                        title="Delete Ticket"
-                    >
-                        {deleting ? <Loader2 size={20} className="animate-spin" /> : <Trash2 size={20} />}
-                    </button>
+                    <div className="flex gap-2">
+                        {isEditing ? (
+                            <>
+                                <button 
+                                    onClick={handleSave}
+                                    disabled={saving}
+                                    className="p-2 text-emerald-400 hover:text-emerald-300 transition-colors rounded-lg hover:bg-emerald-500/10 bg-slate-800/50"
+                                    title="Save Changes"
+                                >
+                                    {saving ? <Loader2 size={20} className="animate-spin" /> : <Save size={20} />}
+                                </button>
+                                <button 
+                                    onClick={() => { setIsEditing(false); setEditForm({...ticket!, body: ticket!.body, subject: ticket!.subject, recipient: ticket!.recipient, status: ticket!.status}); }}
+                                    className="p-2 text-slate-400 hover:text-white transition-colors rounded-lg hover:bg-slate-700/50 bg-slate-800/50"
+                                    title="Cancel"
+                                >
+                                    <X size={20} />
+                                </button>
+                            </>
+                        ) : (
+                            <button 
+                                onClick={() => setIsEditing(true)}
+                                className="p-2 text-indigo-400 hover:text-indigo-300 transition-colors rounded-lg hover:bg-indigo-500/10 bg-slate-800/50"
+                                title="Edit Ticket"
+                            >
+                                <Edit2 size={20} />
+                            </button>
+                        )}
+                        <button 
+                            onClick={handleDelete}
+                            disabled={deleting}
+                            className="p-2 text-red-400 hover:text-red-300 transition-colors rounded-lg hover:bg-red-500/10 bg-slate-800/50"
+                            title="Delete Ticket"
+                        >
+                            {deleting ? <Loader2 size={20} className="animate-spin" /> : <Trash2 size={20} />}
+                        </button>
+                    </div>
                 </div>
 
                 <div className="space-y-6">
@@ -149,16 +241,34 @@ export default function TicketDetail({ params }: { params: { id: string } }) {
                         <div className="flex items-center gap-2 mb-2 text-xs font-medium text-slate-500 uppercase tracking-wider">
                             <User size={14} /> Recipient
                         </div>
-                        <p className="text-lg text-white font-medium">{ticket.recipient}</p>
+                        {isEditing ? (
+                            <input
+                                type="text"
+                                value={editForm.recipient}
+                                onChange={(e) => setEditForm({...editForm, recipient: e.target.value})}
+                                className="w-full text-lg font-medium bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-1 text-white focus:outline-none focus:border-indigo-500"
+                            />
+                        ) : (
+                            <p className="text-lg text-white font-medium">{ticket.recipient}</p>
+                        )}
                     </div>
 
                     <div className="p-6 bg-slate-900/50 rounded-xl border border-slate-800/50">
                          <div className="flex items-center gap-2 mb-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
                             <FileText size={14} /> Description
                         </div>
-                        <p className="text-slate-300 leading-relaxed whitespace-pre-wrap">
-                            {ticket.body}
-                        </p>
+                        {isEditing ? (
+                            <textarea
+                                value={editForm.body}
+                                onChange={(e) => setEditForm({...editForm, body: e.target.value})}
+                                rows={6}
+                                className="w-full text-slate-300 bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                            />
+                        ) : (
+                            <p className="text-slate-300 leading-relaxed whitespace-pre-wrap">
+                                {ticket.body}
+                            </p>
+                        )}
                     </div>
                 </div>
            </div>
