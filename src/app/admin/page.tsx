@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Shield, Trash2, Search, Filter, ArrowUpRight, CheckCircle2, Clock, AlertCircle, Loader2 } from 'lucide-react';
+import { Shield, Trash2, Search, Filter, ArrowUpRight, CheckCircle2, Clock, AlertCircle, Loader2, Edit2, X, Save } from 'lucide-react';
 import Link from 'next/link';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
@@ -13,13 +13,57 @@ interface Ticket {
   status: string;
   recipient: string;
   createdAt: string;
+  creator?: string;
 }
 
 export default function AdminDashboard() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [editingTicket, setEditingTicket] = useState<Ticket | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [updateLoading, setUpdateLoading] = useState(false);
   const router = useRouter();
+
+  // ... fetchTickets ...
+
+  const handleEditClick = (e: React.MouseEvent, ticket: Ticket) => {
+    e.stopPropagation();
+    setEditingTicket(ticket);
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdateTicket = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTicket) return;
+
+    setUpdateLoading(true);
+    try {
+      const res = await fetch(`/api/admin/tickets/${editingTicket.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: editingTicket.status,
+          subject: editingTicket.subject,
+          body: editingTicket.body,
+          recipient: editingTicket.recipient
+        })
+      });
+
+      if (res.ok) {
+        setTickets(tickets.map(t => t.id === editingTicket.id ? { ...t, ...editingTicket } : t));
+        setIsEditModalOpen(false);
+        setEditingTicket(null);
+      } else {
+        alert('Failed to update ticket');
+      }
+    } catch (error) {
+      console.error('Error updating ticket:', error);
+      alert('Error updating ticket');
+    } finally {
+      setUpdateLoading(false);
+    }
+  };
 
   useEffect(() => {
     fetchTickets();
@@ -27,11 +71,10 @@ export default function AdminDashboard() {
 
   const fetchTickets = async () => {
     try {
-      const res = await fetch('/api/tickets');
+      const res = await fetch('/api/admin/tickets');
       if (res.status === 401) {
-        // No auth for now, but keeping this check in case API changes
-        // router.push('/'); 
-        // return;
+        router.push('/');
+        return;
       }
       const data = await res.json();
       
@@ -149,7 +192,8 @@ export default function AdminDashboard() {
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[var(--muted-text)] uppercase tracking-wider">Status</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[var(--muted-text)] uppercase tracking-wider">Subject</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[var(--muted-text)] uppercase tracking-wider">Recipient</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[var(--muted-text)] uppercase tracking-wider">Created</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[var(--muted-text)] uppercase tracking-wider">Created By</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[var(--muted-text)] uppercase tracking-wider">Date</th>
                     <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-[var(--muted-text)] uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
@@ -175,16 +219,28 @@ export default function AdminDashboard() {
                             {ticket.recipient}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-[var(--muted-text)]">
+                            {ticket.creator || 'Unknown'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-[var(--muted-text)]">
                             {new Date(ticket.createdAt).toLocaleDateString()}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <button 
-                                onClick={(e) => handleDelete(e, ticket.id)}
-                                className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors opacity-0 group-hover:opacity-100"
-                                title="Delete Ticket"
-                            >
-                                <Trash2 className="w-4 h-4" />
-                            </button>
+                            <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button 
+                                    onClick={(e) => handleEditClick(e, ticket)}
+                                    className="p-1.5 text-blue-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-md transition-colors"
+                                    title="Edit Ticket"
+                                >
+                                    <Edit2 className="w-4 h-4" />
+                                </button>
+                                <button 
+                                    onClick={(e) => handleDelete(e, ticket.id)}
+                                    className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors"
+                                    title="Delete Ticket"
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                </button>
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -197,6 +253,89 @@ export default function AdminDashboard() {
                   )}
                 </tbody>
               </table>
+          </div>
+        )}
+
+        {/* Edit Modal */}
+        {isEditModalOpen && editingTicket && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+            <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--card-border)]">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">Edit Ticket</h2>
+                <button 
+                  onClick={() => setIsEditModalOpen(false)}
+                  className="text-[var(--muted-text)] hover:text-[var(--foreground)] transition-colors"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              
+              <form onSubmit={handleUpdateTicket} className="p-6 space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-[var(--muted-text)]">Status</label>
+                  <select
+                    value={editingTicket.status}
+                    onChange={(e) => setEditingTicket({...editingTicket, status: e.target.value})}
+                    className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-[var(--foreground)] focus:ring-2 focus:ring-[var(--primary)] outline-none"
+                  >
+                    <option value="OPEN">Open</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="CLOSED">Closed</option>
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-[var(--muted-text)]">Subject</label>
+                  <input
+                    type="text"
+                    value={editingTicket.subject}
+                    onChange={(e) => setEditingTicket({...editingTicket, subject: e.target.value})}
+                    className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-[var(--foreground)] focus:ring-2 focus:ring-[var(--primary)] outline-none"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-[var(--muted-text)]">Recipient</label>
+                  <input
+                    type="text"
+                    value={editingTicket.recipient}
+                    onChange={(e) => setEditingTicket({...editingTicket, recipient: e.target.value})}
+                    className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-[var(--foreground)] focus:ring-2 focus:ring-[var(--primary)] outline-none"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-[var(--muted-text)]">Description</label>
+                  <textarea
+                    value={editingTicket.body}
+                    onChange={(e) => setEditingTicket({...editingTicket, body: e.target.value})}
+                    rows={4}
+                    className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-[var(--foreground)] focus:ring-2 focus:ring-[var(--primary)] outline-none resize-none"
+                    required
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditModalOpen(false)}
+                    className="px-4 py-2 text-sm font-medium text-[var(--muted-text)] hover:text-[var(--foreground)] transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={updateLoading}
+                    className="px-4 py-2 text-sm font-medium text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] rounded-lg transition-colors flex items-center gap-2"
+                  >
+                    {updateLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         )}
       </main>
