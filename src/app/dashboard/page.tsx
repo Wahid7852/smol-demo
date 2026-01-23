@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Plus, LogOut, Ticket as TicketIcon, Clock, CheckCircle2, AlertCircle, Calendar, Loader2 } from 'lucide-react';
+import { Plus, LogOut, Ticket as TicketIcon, Clock, CheckCircle2, AlertCircle, Calendar, Loader2, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 interface Ticket {
   id: string;
@@ -52,158 +52,146 @@ export default function Dashboard() {
       router.push('/');
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'OPEN': return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-      case 'CLOSED': return 'bg-slate-500/10 text-slate-400 border-slate-500/20';
-      case 'IN_PROGRESS': return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
-      default: return 'bg-slate-500/10 text-slate-400';
-    }
-  };
+  const getStatusBadge = (status: string) => {
+    const styles = {
+      OPEN: 'bg-green-100 text-green-700 border-green-200',
+      CLOSED: 'bg-gray-100 text-gray-700 border-gray-200',
+      IN_PROGRESS: 'bg-amber-100 text-amber-700 border-amber-200',
+    };
+    
+    const icons = {
+      OPEN: <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />,
+      CLOSED: <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />,
+      IN_PROGRESS: <Clock className="w-3.5 h-3.5 mr-1.5" />,
+    };
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'OPEN': return <CheckCircle2 className="w-3 h-3 mr-1" />;
-      case 'CLOSED': return <CheckCircle2 className="w-3 h-3 mr-1" />; // Or Lock
-      case 'IN_PROGRESS': return <Clock className="w-3 h-3 mr-1" />;
-      default: return <AlertCircle className="w-3 h-3 mr-1" />;
-    }
+    const style = styles[status as keyof typeof styles] || styles.CLOSED;
+    const icon = icons[status as keyof typeof icons] || icons.CLOSED;
+
+    return (
+      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${style}`}>
+        {icon}
+        {status.replace('_', ' ')}
+      </span>
+    );
   };
 
   return (
-    <div className="min-h-screen p-6 pb-20">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <header className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
-          <div>
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
-              Dashboard
-            </h1>
-            <p className="text-slate-400 mt-1">Manage your support tickets and requests</p>
+    <div className="min-h-screen bg-[var(--background)] pb-20 transition-colors duration-200">
+      <nav className="bg-[var(--card-bg)] border-b border-[var(--card-border)] px-6 py-4 transition-colors duration-200">
+        <div className="max-w-6xl mx-auto flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <div className="bg-indigo-600 p-2 rounded-lg">
+               <TicketIcon className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-xl font-bold text-[var(--foreground)] tracking-tight">Support Desk</span>
           </div>
-          
-          <div className="flex items-center gap-4 w-full md:w-auto">
-             <Link href="/tickets/new" className="flex-1 md:flex-none">
-                <button className="btn-primary flex items-center justify-center gap-2 px-6">
-                    <Plus size={18} /> 
-                    <span>New Ticket</span>
-                </button>
-             </Link>
-             <button 
-                onClick={handleLogout} 
-                className="glass hover:bg-slate-800/50 text-slate-300 px-4 py-3 rounded-xl flex items-center justify-center gap-2 transition-all hover:text-white"
-             >
-                <LogOut size={18} /> 
-             </button>
+          <div className="flex items-center gap-4">
+            <ThemeToggle />
+            <button 
+              onClick={handleLogout} 
+              className="text-sm text-[var(--muted-text)] hover:text-[var(--foreground)] font-medium transition-colors"
+            >
+              Sign out
+            </button>
           </div>
-        </header>
+        </div>
+      </nav>
 
-        {/* Stats Row (Optional placeholder for "pro" look) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-            <div className="glass p-6 rounded-2xl flex items-center gap-4">
-                <div className="p-3 bg-emerald-500/20 rounded-xl text-emerald-400">
-                    <TicketIcon size={24} />
-                </div>
-                <div>
-                    <p className="text-slate-400 text-sm">Total Tickets</p>
-                    <p className="text-2xl font-bold text-white">{tickets.length}</p>
-                </div>
+      <main className="max-w-6xl mx-auto px-6 py-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-[var(--foreground)]">Dashboard</h1>
+            <p className="text-[var(--muted-text)] text-sm mt-1">Overview of your support tickets</p>
+          </div>
+          {!loading && tickets.length > 0 && (
+            <Link href="/tickets/new">
+              <button className="btn-primary flex items-center gap-2 relative overflow-hidden">
+                <Plus size={18} /> 
+                <span>Create Ticket</span>
+              </button>
+            </Link>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div className="card-base p-6 flex flex-col">
+                <span className="text-sm font-medium text-[var(--muted-text)] mb-2">Total Tickets</span>
+                <span className="text-3xl font-bold text-[var(--foreground)]">{tickets.length}</span>
             </div>
-             <div className="glass p-6 rounded-2xl flex items-center gap-4">
-                <div className="p-3 bg-blue-500/20 rounded-xl text-blue-400">
-                    <Clock size={24} />
-                </div>
-                <div>
-                    <p className="text-slate-400 text-sm">Pending</p>
-                    <p className="text-2xl font-bold text-white">{tickets.filter(t => t.status === 'OPEN').length}</p>
-                </div>
+             <div className="card-base p-6 flex flex-col">
+                <span className="text-sm font-medium text-[var(--muted-text)] mb-2">Pending</span>
+                <span className="text-3xl font-bold text-[var(--foreground)]">{tickets.filter(t => t.status === 'OPEN').length}</span>
             </div>
-             <div className="glass p-6 rounded-2xl flex items-center gap-4">
-                <div className="p-3 bg-purple-500/20 rounded-xl text-purple-400">
-                    <CheckCircle2 size={24} />
-                </div>
-                <div>
-                    <p className="text-slate-400 text-sm">Resolved</p>
-                    <p className="text-2xl font-bold text-white">{tickets.filter(t => t.status === 'CLOSED').length}</p>
-                </div>
+             <div className="card-base p-6 flex flex-col">
+                <span className="text-sm font-medium text-[var(--muted-text)] mb-2">Resolved</span>
+                <span className="text-3xl font-bold text-[var(--foreground)]">{tickets.filter(t => t.status === 'CLOSED').length}</span>
             </div>
         </div>
 
-        {/* Content */}
         {loading ? (
-           <div className="flex flex-col items-center justify-center py-20 text-slate-400">
-             <Loader2 className="w-10 h-10 animate-spin mb-4 text-indigo-500" />
+           <div className="flex flex-col items-center justify-center py-20 text-[var(--muted-text)]">
+             <Loader2 className="w-8 h-8 animate-spin mb-3 text-indigo-600" />
              <p>Loading tickets...</p>
            </div>
         ) : tickets.length === 0 ? (
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass p-12 rounded-3xl text-center border-dashed border-2 border-slate-700/50"
-          >
-            <div className="w-20 h-20 bg-slate-800/50 rounded-full flex items-center justify-center mx-auto mb-6">
-                <TicketIcon size={40} className="text-slate-500" />
+          <div className="card-base p-16 text-center">
+            <div className="w-16 h-16 bg-gray-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                <TicketIcon className="w-8 h-8 text-gray-400" />
             </div>
-            <h3 className="text-xl font-semibold text-white mb-2">No tickets yet</h3>
-            <p className="text-slate-400 mb-8 max-w-md mx-auto">Get started by creating a new support ticket. It will be sent to your recipient via SMS immediately.</p>
+            <h3 className="text-lg font-semibold text-[var(--foreground)] mb-1">No tickets found</h3>
+            <p className="text-[var(--muted-text)] mb-6 max-w-sm mx-auto">Get started by creating a new ticket to track support requests.</p>
             <Link href="/tickets/new">
-              <button className="px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition-colors font-medium">
+              <button className="btn-secondary inline-flex items-center gap-2 relative">
+                <Plus size={16} />
                 Create Ticket
               </button>
             </Link>
-          </motion.div>
+          </div>
         ) : (
-          <div className="grid gap-4">
-            {tickets.map((ticket, index) => (
-              <motion.div
-                key={ticket.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                onClick={() => router.push(`/tickets/${ticket.id}`)}
-                className="glass-card p-6 rounded-2xl group cursor-pointer hover:border-indigo-500/30 transition-all"
-              >
-                <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-4">
-                  <div>
-                      <div className="flex items-center gap-3 mb-2">
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium border flex items-center ${getStatusColor(ticket.status)}`}>
-                            {getStatusIcon(ticket.status)}
-                            {ticket.status}
-                        </span>
-                        <span className="text-xs text-slate-500 flex items-center gap-1">
-                            <Calendar size={12} />
-                            {new Date(ticket.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <h3 className="text-xl font-semibold text-white group-hover:text-indigo-400 transition-colors">
-                        {ticket.subject}
-                      </h3>
-                  </div>
-                </div>
-                
-                <p className="text-slate-400 mb-6 line-clamp-2 text-sm leading-relaxed">
-                    {ticket.body}
-                </p>
-                
-                <div className="flex items-center justify-between pt-4 border-t border-slate-700/50">
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-indigo-500/20 flex items-center justify-center text-xs font-bold text-indigo-400">
-                            {ticket.recipient.charAt(0)}
-                        </div>
-                        <div className="flex flex-col">
-                            <span className="text-xs text-slate-500">Recipient</span>
-                            <span className="text-sm text-slate-300 font-medium">{ticket.recipient}</span>
-                        </div>
-                    </div>
-                    <button className="text-xs text-indigo-400 hover:text-indigo-300 font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                        View Details →
-                    </button>
-                </div>
-              </motion.div>
-            ))}
+          <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg shadow-sm overflow-hidden transition-colors duration-200">
+             <table className="min-w-full divide-y divide-[var(--card-border)]">
+                <thead className="bg-gray-50 dark:bg-slate-800/50">
+                  <tr>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[var(--muted-text)] uppercase tracking-wider">Status</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[var(--muted-text)] uppercase tracking-wider">Subject</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[var(--muted-text)] uppercase tracking-wider">Recipient</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[var(--muted-text)] uppercase tracking-wider">Created</th>
+                    <th scope="col" className="relative px-6 py-3">
+                      <span className="sr-only">View</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-[var(--card-bg)] divide-y divide-[var(--card-border)]">
+                  {tickets.map((ticket) => (
+                    <tr 
+                      key={ticket.id} 
+                      onClick={() => router.push(`/tickets/${ticket.id}`)}
+                      className="hover:bg-gray-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors"
+                    >
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {getStatusBadge(ticket.status)}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-[var(--foreground)]">{ticket.subject}</div>
+                        <div className="text-sm text-[var(--muted-text)] truncate max-w-xs">{ticket.body}</div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-[var(--muted-text)]">
+                        {ticket.recipient}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-[var(--muted-text)]">
+                        {new Date(ticket.createdAt).toLocaleDateString()}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <ArrowUpRight className="w-4 h-4 text-gray-400 inline-block" />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }

@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { Loader2, Smartphone, KeyRound, ArrowRight, Globe } from 'lucide-react';
+import { Loader2, Smartphone, KeyRound, ArrowRight, Globe, Lock } from 'lucide-react';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 const COUNTRY_CODES = [
   { code: '+1', country: 'US' },
@@ -29,7 +30,6 @@ export default function LoginPage() {
     setLoading(true);
 
     let formattedPhone = phoneNumber.trim();
-    // If user didn't type a country code (doesn't start with +), prepend the selected one
     if (!formattedPhone.startsWith('+')) {
       formattedPhone = countryCode + formattedPhone;
     }
@@ -85,26 +85,21 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Decorative Elements */}
-      <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-violet-500/20 rounded-full blur-3xl" />
-
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5 }}
-        className="glass w-full max-w-md p-8 rounded-2xl relative z-10"
-      >
+    <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--background)] transition-colors duration-200">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
+      
+      <div className="w-full max-w-md bg-[var(--card-bg)] rounded-xl shadow-sm border border-[var(--card-border)] p-8 transition-colors duration-200">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 mb-4 shadow-lg shadow-indigo-500/20">
-            <Smartphone className="w-6 h-6 text-white" />
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-indigo-50 dark:bg-indigo-900/20 mb-4">
+            <Lock className="w-6 h-6 text-[var(--primary)]" />
           </div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
-            Welcome Back
+          <h1 className="text-2xl font-semibold text-[var(--foreground)]">
+            Sign in to your account
           </h1>
-          <p className="text-slate-400 mt-2 text-sm">
-            {step === 'phone' ? 'Enter your mobile number to continue' : `Enter the code sent to ${phoneNumber}`}
+          <p className="text-[var(--muted-text)] mt-2 text-sm">
+            {step === 'phone' ? 'Enter your mobile number to get started' : `We sent a code to ${phoneNumber}`}
           </p>
         </div>
 
@@ -112,86 +107,87 @@ export default function LoginPage() {
           {step === 'phone' ? (
             <motion.form
               key="phone-form"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
               onSubmit={handleSendOtp}
               className="space-y-6"
             >
-              <div className="space-y-2">
-                <div className="flex gap-3 items-start">
-                    <div className="relative w-[140px] shrink-0 group">
-                        <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 z-10 group-focus-within:text-indigo-400 transition-colors" />
+              <div className="space-y-4">
+                <div className="flex gap-3">
+                    <div className="relative w-[130px] shrink-0">
+                        <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                          <Globe className="w-4 h-4" />
+                        </div>
                         <select
                             value={countryCode}
                             onChange={(e) => setCountryCode(e.target.value)}
-                            className="w-full h-[58px] bg-slate-950/50 border border-slate-700 rounded-xl pl-12 pr-8 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all text-white appearance-none cursor-pointer"
+                            className="w-full h-11 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg pl-9 pr-8 text-sm focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent outline-none appearance-none cursor-pointer text-[var(--input-text)]"
                         >
                             {COUNTRY_CODES.map((item) => (
-                                <option key={item.country} value={item.code} className="bg-slate-900 text-white">
+                                <option key={item.country} value={item.code}>
                                     {item.country} {item.code}
                                 </option>
                             ))}
                         </select>
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
                           <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M1 1L5 5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                           </svg>
                         </div>
                     </div>
                     
-                    <div className="relative group flex-1">
-                      <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-indigo-400 transition-colors z-10" />
+                    <div className="relative flex-1">
+                      <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                        <Smartphone className="w-4 h-4" />
+                      </div>
                       <input
                         id="phone"
                         type="tel"
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value)}
-                        className="peer w-full h-[58px] bg-slate-950/50 border border-slate-700 rounded-xl pl-14 pr-4 pt-6 pb-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all text-white placeholder-transparent"
+                        className="w-full h-11 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg pl-9 pr-3 text-sm focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent outline-none text-[var(--input-text)] placeholder-gray-400"
                         placeholder="Mobile Number"
                         required
                       />
-                      <label 
-                        htmlFor="phone"
-                        className="absolute left-14 top-2 text-xs text-slate-400 transition-all peer-placeholder-shown:text-base peer-placeholder-shown:text-slate-500 peer-placeholder-shown:top-3.5 peer-focus:top-2 peer-focus:text-xs peer-focus:text-indigo-400 cursor-text pointer-events-none"
-                      >
-                        Mobile Number
-                      </label>
                     </div>
                 </div>
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-primary flex items-center justify-center gap-2 group"
+                className="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary)] disabled:opacity-70 disabled:cursor-not-allowed transition-all"
               >
                 {loading ? <Loader2 className="animate-spin w-5 h-5" /> : (
-                  <>
-                    Send OTP
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </>
+                  <span className="flex items-center gap-2">
+                    Send Code <ArrowRight className="w-4 h-4" />
+                  </span>
                 )}
               </button>
             </motion.form>
           ) : (
             <motion.form
               key="otp-form"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
               onSubmit={handleVerifyOtp}
               className="space-y-6"
             >
                <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-400 uppercase tracking-wider ml-1">One-Time Password</label>
-                <div className="relative group">
-                  <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-violet-400 transition-colors" />
+                <label className="block text-sm font-medium text-[var(--foreground)]">Verification Code</label>
+                <div className="relative">
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                    <KeyRound className="w-4 h-4" />
+                  </div>
                   <input
                     type="text"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="123456"
-                    className="input-field pl-10 tracking-widest text-center text-lg font-mono"
+                    className="w-full h-11 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg pl-9 pr-3 text-center text-lg tracking-[0.2em] font-mono focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent outline-none text-[var(--input-text)] placeholder-gray-300"
                     maxLength={6}
                     required
                   />
@@ -200,21 +196,25 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-primary flex items-center justify-center gap-2"
+                className="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary)] disabled:opacity-70 disabled:cursor-not-allowed transition-all"
               >
-                {loading ? <Loader2 className="animate-spin w-5 h-5" /> : 'Verify & Login'}
+                {loading ? <Loader2 className="animate-spin w-5 h-5" /> : 'Verify & Sign In'}
               </button>
               <button
                 type="button"
                 onClick={() => setStep('phone')}
-                className="w-full text-slate-400 text-sm hover:text-white transition-colors"
+                className="w-full text-center text-sm text-[var(--primary)] hover:text-[var(--primary-hover)]"
               >
                 Change Phone Number
               </button>
             </motion.form>
           )}
         </AnimatePresence>
-      </motion.div>
+      </div>
+      
+      <div className="absolute bottom-4 text-center w-full text-xs text-[var(--muted-text)]">
+        &copy; {new Date().getFullYear()} Smol Demo. All rights reserved.
+      </div>
     </div>
   );
 }

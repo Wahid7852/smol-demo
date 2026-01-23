@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Clock, CheckCircle2, AlertCircle, Calendar, User, FileText, Trash2, Loader2, Edit2, Save, X } from 'lucide-react';
+import { ArrowLeft, Clock, CheckCircle2, Calendar, User, FileText, Trash2, Loader2, Edit2, Save, X } from 'lucide-react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
 
 interface Ticket {
   id: string;
@@ -25,7 +24,6 @@ export default function TicketDetail() {
   const [saving, setSaving] = useState(false);
   const router = useRouter();
 
-  // Edit form state
   const [editForm, setEditForm] = useState({
     subject: '',
     recipient: '',
@@ -102,177 +100,172 @@ export default function TicketDetail() {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'OPEN': return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-      case 'CLOSED': return 'bg-slate-500/10 text-slate-400 border-slate-500/20';
-      case 'IN_PROGRESS': return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
-      default: return 'bg-slate-500/10 text-slate-400';
-    }
-  };
+  const getStatusBadge = (status: string) => {
+    const styles = {
+      OPEN: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20',
+      CLOSED: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
+      IN_PROGRESS: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20',
+    };
+    
+    const icons = {
+      OPEN: <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />,
+      CLOSED: <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />,
+      IN_PROGRESS: <Clock className="w-3.5 h-3.5 mr-1.5" />,
+    };
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'OPEN': return <CheckCircle2 className="w-4 h-4 mr-2" />;
-      case 'CLOSED': return <CheckCircle2 className="w-4 h-4 mr-2" />;
-      case 'IN_PROGRESS': return <Clock className="w-4 h-4 mr-2" />;
-      default: return <AlertCircle className="w-4 h-4 mr-2" />;
-    }
+    const style = styles[status as keyof typeof styles] || styles.CLOSED;
+    const icon = icons[status as keyof typeof icons] || icons.CLOSED;
+
+    return (
+      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${style}`}>
+        {icon}
+        {status.replace('_', ' ')}
+      </span>
+    );
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-slate-400">
-        <Loader2 className="w-10 h-10 animate-spin text-indigo-500" />
+      <div className="min-h-screen flex items-center justify-center text-[var(--muted-text)] bg-[var(--background)] transition-colors duration-200">
+        <Loader2 className="w-8 h-8 animate-spin text-[var(--primary)]" />
       </div>
     );
   }
 
   if (!ticket) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-slate-400 gap-4">
+      <div className="min-h-screen flex flex-col items-center justify-center text-[var(--muted-text)] gap-4 bg-[var(--background)] transition-colors duration-200">
         <p>Ticket not found</p>
-        <Link href="/dashboard" className="text-indigo-400 hover:text-indigo-300">Back to Dashboard</Link>
+        <Link href="/dashboard" className="text-[var(--primary)] hover:text-[var(--primary-hover)] font-medium">Back to Dashboard</Link>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen p-6 flex items-center justify-center">
+    <div className="min-h-screen bg-[var(--background)] p-6 flex items-center justify-center transition-colors duration-200">
       <div className="w-full max-w-3xl">
         <Link 
           href="/dashboard" 
-          className="inline-flex items-center text-slate-400 hover:text-white mb-8 transition-colors group"
+          className="inline-flex items-center text-[var(--muted-text)] hover:text-[var(--foreground)] mb-6 transition-colors group"
         >
-          <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center mr-3 group-hover:bg-indigo-600 transition-colors">
+          <div className="w-8 h-8 rounded-full bg-[var(--card-bg)] border border-[var(--card-border)] flex items-center justify-center mr-3 group-hover:border-[var(--muted-text)] transition-colors">
             <ArrowLeft size={16} />
           </div>
           <span className="font-medium">Back to Dashboard</span>
         </Link>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="glass p-8 md:p-10 rounded-3xl relative overflow-hidden"
-        >
-           <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none" />
-           
-           <div className="relative z-10">
-                <div className="flex justify-between items-start mb-6">
-                    <div className="flex-1 mr-4">
-                        <div className="flex items-center gap-3 mb-3 flex-wrap">
-                            {isEditing ? (
-                                <select
-                                    value={editForm.status}
-                                    onChange={(e) => setEditForm({...editForm, status: e.target.value})}
-                                    className="px-3 py-1 rounded-full text-xs font-medium border bg-slate-900/50 border-slate-700 text-slate-300 focus:outline-none focus:border-indigo-500"
-                                >
-                                    <option value="OPEN">OPEN</option>
-                                    <option value="IN_PROGRESS">IN_PROGRESS</option>
-                                    <option value="CLOSED">CLOSED</option>
-                                </select>
-                            ) : (
-                                <span className={`px-3 py-1 rounded-full text-xs font-medium border flex items-center ${getStatusColor(ticket.status)}`}>
-                                    {getStatusIcon(ticket.status)}
-                                    {ticket.status}
-                                </span>
-                            )}
-                            <span className="text-sm text-slate-500 flex items-center gap-1">
-                                <Calendar size={14} />
-                                {new Date(ticket.createdAt).toLocaleString()}
-                            </span>
-                        </div>
-                        
+        <div className="card-base p-8 md:p-10">
+            <div className="flex justify-between items-start mb-8">
+                <div className="flex-1 mr-4">
+                    <div className="flex items-center gap-3 mb-4 flex-wrap">
                         {isEditing ? (
-                            <input
-                                type="text"
-                                value={editForm.subject}
-                                onChange={(e) => setEditForm({...editForm, subject: e.target.value})}
-                                className="w-full text-3xl font-bold bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-indigo-500 mb-2"
-                            />
+                            <select
+                                value={editForm.status}
+                                onChange={(e) => setEditForm({...editForm, status: e.target.value})}
+                                className="px-3 py-1 rounded-full text-xs font-medium border bg-[var(--input-bg)] border-[var(--input-border)] text-[var(--input-text)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent"
+                            >
+                                <option value="OPEN">OPEN</option>
+                                <option value="IN_PROGRESS">IN_PROGRESS</option>
+                                <option value="CLOSED">CLOSED</option>
+                            </select>
                         ) : (
-                            <h1 className="text-3xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
-                                {ticket.subject}
-                            </h1>
+                            getStatusBadge(ticket.status)
                         )}
+                        <span className="text-sm text-[var(--muted-text)] flex items-center gap-1">
+                            <Calendar size={14} />
+                            {new Date(ticket.createdAt).toLocaleString()}
+                        </span>
                     </div>
                     
-                    <div className="flex gap-2">
-                        {isEditing ? (
-                            <>
-                                <button 
-                                    onClick={handleSave}
-                                    disabled={saving}
-                                    className="p-2 text-emerald-400 hover:text-emerald-300 transition-colors rounded-lg hover:bg-emerald-500/10 bg-slate-800/50"
-                                    title="Save Changes"
-                                >
-                                    {saving ? <Loader2 size={20} className="animate-spin" /> : <Save size={20} />}
-                                </button>
-                                <button 
-                                    onClick={() => { setIsEditing(false); setEditForm({...ticket!, body: ticket!.body, subject: ticket!.subject, recipient: ticket!.recipient, status: ticket!.status}); }}
-                                    className="p-2 text-slate-400 hover:text-white transition-colors rounded-lg hover:bg-slate-700/50 bg-slate-800/50"
-                                    title="Cancel"
-                                >
-                                    <X size={20} />
-                                </button>
-                            </>
-                        ) : (
+                    {isEditing ? (
+                        <input
+                            type="text"
+                            value={editForm.subject}
+                            onChange={(e) => setEditForm({...editForm, subject: e.target.value})}
+                            className="w-full text-2xl font-bold bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg px-4 py-2 text-[var(--input-text)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent mb-2"
+                        />
+                    ) : (
+                        <h1 className="text-2xl font-bold text-[var(--foreground)]">
+                            {ticket.subject}
+                        </h1>
+                    )}
+                </div>
+                
+                <div className="flex gap-2">
+                    {isEditing ? (
+                        <>
                             <button 
-                                onClick={() => setIsEditing(true)}
-                                className="p-2 text-indigo-400 hover:text-indigo-300 transition-colors rounded-lg hover:bg-indigo-500/10 bg-slate-800/50"
-                                title="Edit Ticket"
+                                onClick={handleSave}
+                                disabled={saving}
+                                className="p-2 text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 transition-colors rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 bg-[var(--card-bg)] border border-[var(--card-border)]"
+                                title="Save Changes"
                             >
-                                <Edit2 size={20} />
+                                {saving ? <Loader2 size={20} className="animate-spin" /> : <Save size={20} />}
                             </button>
-                        )}
+                            <button 
+                                onClick={() => { setIsEditing(false); setEditForm({...ticket!, body: ticket!.body, subject: ticket!.subject, recipient: ticket!.recipient, status: ticket!.status}); }}
+                                className="p-2 text-[var(--muted-text)] hover:text-[var(--foreground)] transition-colors rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 bg-[var(--card-bg)] border border-[var(--card-border)]"
+                                title="Cancel"
+                            >
+                                <X size={20} />
+                            </button>
+                        </>
+                    ) : (
                         <button 
-                            onClick={handleDelete}
-                            disabled={deleting}
-                            className="p-2 text-red-400 hover:text-red-300 transition-colors rounded-lg hover:bg-red-500/10 bg-slate-800/50"
-                            title="Delete Ticket"
+                            onClick={() => setIsEditing(true)}
+                            className="p-2 text-[var(--primary)] hover:text-[var(--primary-hover)] transition-colors rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/20 bg-[var(--card-bg)] border border-[var(--card-border)]"
+                            title="Edit Ticket"
                         >
-                            {deleting ? <Loader2 size={20} className="animate-spin" /> : <Trash2 size={20} />}
+                            <Edit2 size={20} />
                         </button>
+                    )}
+                    <button 
+                        onClick={handleDelete}
+                        disabled={deleting}
+                        className="p-2 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 bg-[var(--card-bg)] border border-[var(--card-border)]"
+                        title="Delete Ticket"
+                    >
+                        {deleting ? <Loader2 size={20} className="animate-spin" /> : <Trash2 size={20} />}
+                    </button>
+                </div>
+            </div>
+
+            <div className="space-y-6">
+                <div className="p-5 bg-gray-50 dark:bg-slate-800/50 rounded-lg border border-gray-100 dark:border-slate-700/50">
+                    <div className="flex items-center gap-2 mb-2 text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
+                        <User size={14} /> Recipient
                     </div>
+                    {isEditing ? (
+                        <input
+                            type="text"
+                            value={editForm.recipient}
+                            onChange={(e) => setEditForm({...editForm, recipient: e.target.value})}
+                            className="w-full text-base font-medium bg-[var(--input-bg)] border border-[var(--input-border)] rounded-md px-3 py-1.5 text-[var(--input-text)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent"
+                        />
+                    ) : (
+                        <p className="text-base text-[var(--foreground)] font-medium">{ticket.recipient}</p>
+                    )}
                 </div>
 
-                <div className="space-y-6">
-                    <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-800/50">
-                        <div className="flex items-center gap-2 mb-2 text-xs font-medium text-slate-500 uppercase tracking-wider">
-                            <User size={14} /> Recipient
-                        </div>
-                        {isEditing ? (
-                            <input
-                                type="text"
-                                value={editForm.recipient}
-                                onChange={(e) => setEditForm({...editForm, recipient: e.target.value})}
-                                className="w-full text-lg font-medium bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-1 text-white focus:outline-none focus:border-indigo-500"
-                            />
-                        ) : (
-                            <p className="text-lg text-white font-medium">{ticket.recipient}</p>
-                        )}
+                <div className="p-6 bg-gray-50 dark:bg-slate-800/50 rounded-lg border border-gray-100 dark:border-slate-700/50">
+                        <div className="flex items-center gap-2 mb-4 text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
+                        <FileText size={14} /> Description
                     </div>
-
-                    <div className="p-6 bg-slate-900/50 rounded-xl border border-slate-800/50">
-                         <div className="flex items-center gap-2 mb-4 text-xs font-medium text-slate-500 uppercase tracking-wider">
-                            <FileText size={14} /> Description
-                        </div>
-                        {isEditing ? (
-                            <textarea
-                                value={editForm.body}
-                                onChange={(e) => setEditForm({...editForm, body: e.target.value})}
-                                rows={6}
-                                className="w-full text-slate-300 bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
-                            />
-                        ) : (
-                            <p className="text-slate-300 leading-relaxed whitespace-pre-wrap">
-                                {ticket.body}
-                            </p>
-                        )}
-                    </div>
+                    {isEditing ? (
+                        <textarea
+                            value={editForm.body}
+                            onChange={(e) => setEditForm({...editForm, body: e.target.value})}
+                            rows={6}
+                            className="w-full text-[var(--input-text)] bg-[var(--input-bg)] border border-[var(--input-border)] rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent leading-relaxed"
+                        />
+                    ) : (
+                        <p className="text-[var(--foreground)] leading-relaxed whitespace-pre-wrap">
+                            {ticket.body}
+                        </p>
+                    )}
                 </div>
-           </div>
-        </motion.div>
+            </div>
+        </div>
       </div>
     </div>
   );
