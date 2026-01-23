@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Clock, CheckCircle2, Calendar, User, FileText, Trash2, Loader2, Edit2, Save, X } from 'lucide-react';
+import { ArrowLeft, Clock, CheckCircle2, Calendar, User, FileText, Trash2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 interface Ticket {
@@ -20,16 +20,7 @@ export default function TicketDetail() {
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [saving, setSaving] = useState(false);
   const router = useRouter();
-
-  const [editForm, setEditForm] = useState({
-    subject: '',
-    recipient: '',
-    body: '',
-    status: ''
-  });
 
   useEffect(() => {
     if (id) fetchTicket();
@@ -45,12 +36,6 @@ export default function TicketDetail() {
       if (!res.ok) throw new Error('Failed to fetch ticket');
       const data = await res.json();
       setTicket(data);
-      setEditForm({
-        subject: data.subject,
-        recipient: data.recipient,
-        body: data.body,
-        status: data.status
-      });
     } catch (error) {
       console.error(error);
     } finally {
@@ -76,29 +61,6 @@ export default function TicketDetail() {
           setDeleting(false);
       }
   }
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/tickets/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(editForm)
-      });
-
-      if (res.ok) {
-        setTicket({ ...ticket!, ...editForm });
-        setIsEditing(false);
-      } else {
-        alert("Failed to update ticket");
-      }
-    } catch (error) {
-      console.error(error);
-      alert("Error updating ticket");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const getStatusBadge = (status: string) => {
     const styles = {
@@ -158,67 +120,19 @@ export default function TicketDetail() {
             <div className="flex justify-between items-start mb-8">
                 <div className="flex-1 mr-4">
                     <div className="flex items-center gap-3 mb-4 flex-wrap">
-                        {isEditing ? (
-                            <select
-                                value={editForm.status}
-                                onChange={(e) => setEditForm({...editForm, status: e.target.value})}
-                                className="px-3 py-1 rounded-full text-xs font-medium border bg-[var(--input-bg)] border-[var(--input-border)] text-[var(--input-text)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent"
-                            >
-                                <option value="OPEN">OPEN</option>
-                                <option value="IN_PROGRESS">IN_PROGRESS</option>
-                                <option value="CLOSED">CLOSED</option>
-                            </select>
-                        ) : (
-                            getStatusBadge(ticket.status)
-                        )}
+                        {getStatusBadge(ticket.status)}
                         <span className="text-sm text-[var(--muted-text)] flex items-center gap-1">
                             <Calendar size={14} />
                             {new Date(ticket.createdAt).toLocaleString()}
                         </span>
                     </div>
                     
-                    {isEditing ? (
-                        <input
-                            type="text"
-                            value={editForm.subject}
-                            onChange={(e) => setEditForm({...editForm, subject: e.target.value})}
-                            className="w-full text-2xl font-bold bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg px-4 py-2 text-[var(--input-text)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent mb-2"
-                        />
-                    ) : (
-                        <h1 className="text-2xl font-bold text-[var(--foreground)]">
-                            {ticket.subject}
-                        </h1>
-                    )}
+                    <h1 className="text-2xl font-bold text-[var(--foreground)]">
+                        {ticket.subject}
+                    </h1>
                 </div>
                 
                 <div className="flex gap-2">
-                    {isEditing ? (
-                        <>
-                            <button 
-                                onClick={handleSave}
-                                disabled={saving}
-                                className="p-2 text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 transition-colors rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 bg-[var(--card-bg)] border border-[var(--card-border)]"
-                                title="Save Changes"
-                            >
-                                {saving ? <Loader2 size={20} className="animate-spin" /> : <Save size={20} />}
-                            </button>
-                            <button 
-                                onClick={() => { setIsEditing(false); setEditForm({...ticket!, body: ticket!.body, subject: ticket!.subject, recipient: ticket!.recipient, status: ticket!.status}); }}
-                                className="p-2 text-[var(--muted-text)] hover:text-[var(--foreground)] transition-colors rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 bg-[var(--card-bg)] border border-[var(--card-border)]"
-                                title="Cancel"
-                            >
-                                <X size={20} />
-                            </button>
-                        </>
-                    ) : (
-                        <button 
-                            onClick={() => setIsEditing(true)}
-                            className="p-2 text-[var(--primary)] hover:text-[var(--primary-hover)] transition-colors rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/20 bg-[var(--card-bg)] border border-[var(--card-border)]"
-                            title="Edit Ticket"
-                        >
-                            <Edit2 size={20} />
-                        </button>
-                    )}
                     <button 
                         onClick={handleDelete}
                         disabled={deleting}
@@ -235,34 +149,16 @@ export default function TicketDetail() {
                     <div className="flex items-center gap-2 mb-2 text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
                         <User size={14} /> Recipient
                     </div>
-                    {isEditing ? (
-                        <input
-                            type="text"
-                            value={editForm.recipient}
-                            onChange={(e) => setEditForm({...editForm, recipient: e.target.value})}
-                            className="w-full text-base font-medium bg-[var(--input-bg)] border border-[var(--input-border)] rounded-md px-3 py-1.5 text-[var(--input-text)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent"
-                        />
-                    ) : (
-                        <p className="text-base text-[var(--foreground)] font-medium">{ticket.recipient}</p>
-                    )}
+                    <p className="text-base text-[var(--foreground)] font-medium">{ticket.recipient}</p>
                 </div>
 
                 <div className="p-6 bg-gray-50 dark:bg-slate-800/50 rounded-lg border border-gray-100 dark:border-slate-700/50">
                         <div className="flex items-center gap-2 mb-4 text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
                         <FileText size={14} /> Description
                     </div>
-                    {isEditing ? (
-                        <textarea
-                            value={editForm.body}
-                            onChange={(e) => setEditForm({...editForm, body: e.target.value})}
-                            rows={6}
-                            className="w-full text-[var(--input-text)] bg-[var(--input-bg)] border border-[var(--input-border)] rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent leading-relaxed"
-                        />
-                    ) : (
-                        <p className="text-[var(--foreground)] leading-relaxed whitespace-pre-wrap">
-                            {ticket.body}
-                        </p>
-                    )}
+                    <p className="text-[var(--foreground)] leading-relaxed whitespace-pre-wrap">
+                        {ticket.body}
+                    </p>
                 </div>
             </div>
         </div>

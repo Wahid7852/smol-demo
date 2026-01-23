@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Send, Type, User, FileText, Loader2 } from 'lucide-react';
+import { ArrowLeft, Send, Type, User, FileText, Loader2, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 
 export default function NewTicket() {
@@ -10,10 +10,23 @@ export default function NewTicket() {
   const [body, setBody] = useState('');
   const [recipient, setRecipient] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const router = useRouter();
+
+  const validate = () => {
+    const newErrors: Record<string, string> = {};
+    if (subject.trim().length < 3) newErrors.subject = 'Subject must be at least 3 characters';
+    if (recipient.trim().length < 2) newErrors.recipient = 'Recipient must be at least 2 characters';
+    if (body.trim().length < 10) newErrors.body = 'Description must be at least 10 characters';
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validate()) return;
+    
     setLoading(true);
 
     try {
@@ -68,12 +81,20 @@ export default function NewTicket() {
                         id="subject"
                         type="text"
                         value={subject}
-                        onChange={(e) => setSubject(e.target.value)}
-                        className="input-field pl-10"
+                        onChange={(e) => {
+                            setSubject(e.target.value);
+                            if (errors.subject) setErrors({...errors, subject: ''});
+                        }}
+                        className={`input-field pl-10 ${errors.subject ? 'border-red-500 focus:ring-red-500' : ''}`}
                         placeholder="Brief summary of the issue"
                         required
                     />
                 </div>
+                {errors.subject && (
+                    <p className="text-red-500 text-xs mt-1 flex items-center gap-1">
+                        <AlertCircle size={12} /> {errors.subject}
+                    </p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -88,12 +109,20 @@ export default function NewTicket() {
                         id="recipient"
                         type="text"
                         value={recipient}
-                        onChange={(e) => setRecipient(e.target.value)}
-                        className="input-field pl-10"
+                        onChange={(e) => {
+                            setRecipient(e.target.value);
+                            if (errors.recipient) setErrors({...errors, recipient: ''});
+                        }}
+                        className={`input-field pl-10 ${errors.recipient ? 'border-red-500 focus:ring-red-500' : ''}`}
                         placeholder="Who is this for?"
                         required
                     />
                 </div>
+                {errors.recipient && (
+                    <p className="text-red-500 text-xs mt-1 flex items-center gap-1">
+                        <AlertCircle size={12} /> {errors.recipient}
+                    </p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -107,13 +136,21 @@ export default function NewTicket() {
                     <textarea
                         id="body"
                         value={body}
-                        onChange={(e) => setBody(e.target.value)}
+                        onChange={(e) => {
+                            setBody(e.target.value);
+                            if (errors.body) setErrors({...errors, body: ''});
+                        }}
                         rows={4}
-                        className="input-field pl-10 py-3 min-h-[120px]"
+                        className={`input-field pl-10 py-3 min-h-[120px] ${errors.body ? 'border-red-500 focus:ring-red-500' : ''}`}
                         placeholder="Detailed description of the problem..."
                         required
                     />
                 </div>
+                {errors.body && (
+                    <p className="text-red-500 text-xs mt-1 flex items-center gap-1">
+                        <AlertCircle size={12} /> {errors.body}
+                    </p>
+                )}
               </div>
 
               <div className="pt-2">

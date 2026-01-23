@@ -3,7 +3,6 @@ import twilio from 'twilio';
 const accountSid = process.env.TWILIO_ACCOUNT_SID;
 const authToken = process.env.TWILIO_AUTH_TOKEN;
 
-// Initialize Twilio client only if credentials are valid-ish
 const isValidSid = accountSid && accountSid.startsWith('AC');
 const client = (isValidSid && authToken) ? twilio(accountSid, authToken) : null;
 
@@ -14,7 +13,6 @@ async function getServiceSid() {
   if (cachedServiceSid) return cachedServiceSid;
 
   try {
-    // 1. Try to find an existing service
     const services = await client.verify.v2.services.list({ limit: 1 });
     if (services.length > 0) {
       cachedServiceSid = services[0].sid;
@@ -22,7 +20,6 @@ async function getServiceSid() {
       return cachedServiceSid;
     }
 
-    // 2. Create a new service if none exists
     const newService = await client.verify.v2.services.create({
       friendlyName: 'Smol Demo App'
     });
@@ -112,4 +109,3 @@ export const sendSms = async (to: string, body: string) => {
     console.error('Error sending SMS:', error);
   }
 };
-
